@@ -21,10 +21,10 @@ Fähigkeiten (declare_capabilities):
   user:      {}
 
 Datenbank:
-  artikel/<id>        ein Dokument je Artikel (Status neu, analyse, zu prüfen, freigegeben, fehler, exportiert)
+  artikel/<id>        ein Dokument je Artikel (Status neu, analyse, vorschlag, geprueft, fehler, exportiert; modus et oder einzel)
   zaehler/ET          {gruppe, unter} = zuletzt vergebene ET-Nummer, z. B. 41 und 3 = ET041.03
   zaehler/<Serie>     {letzte} für TU, AU, TIU, GU, UW, WZ, MA, FL, AR
-  einstellungen/haupt {textSofort, preisliste, zusatz}
+  einstellungen/haupt {textSofort, preisliste, regeln, modell}
 
 Zählerstand beim Neuaufbau (zuletzt vergeben):
   ET041.03, TU051, AU010, TIU003, GU001, UW015, WZ047, MA002, FL013, AR – (noch keiner)
