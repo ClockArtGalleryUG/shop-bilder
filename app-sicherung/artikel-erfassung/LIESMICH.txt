@@ -30,6 +30,8 @@ Zählerstand beim Neuaufbau (zuletzt vergeben):
   ET041.03, TU051, AU010, TIU003, GU001, UW015, WZ047, MA002, FL013, AR – (noch keiner)
   ET050–ET063 werden nie neu vergeben.
 
+vorlagen.json = Shop-Artikel aus dem Katalog-Export vom 13.12.2026 (für „Ähnliche Artikel“), beim Wiederherstellen mit veröffentlichen.
+
 Hinweis: Die Artikeldaten (Texte, Fotos in der App) liegen nicht in dieser Sicherung,
 sondern nur in der App-Datenbank. Exportierte Artikel stehen in den Importdateien
 und ihre Bilder in diesem Repository.

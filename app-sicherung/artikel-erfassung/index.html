@@ -328,7 +328,7 @@ Körnerschrauben, Unruhlager, Körnerbolzen 4,90 €
 Uhrgläser meist 9,90 € · Winkelhebel 12,50 €
 Bergeon-Federwinder 34,90 €`;
 
-const S={db:null,smp:null,ast:null,dl:null,usr:null,uid:null,admin:false,art:new Map(),exp:[],set:{},imgMax:5,geladen:false,blobs:new Map(),queue:[],busy:false,filter:'offen',q:'',et:null,view:'erfassen',offen:null};
+const S={vorl:[],db:null,smp:null,ast:null,dl:null,usr:null,uid:null,admin:false,art:new Map(),exp:[],set:{},imgMax:5,geladen:false,blobs:new Map(),queue:[],busy:false,filter:'offen',q:'',et:null,view:'erfassen',offen:null};
 const C={modus:'et',fotoArt:'einzeln',art:'auto'};
 try{Object.assign(C,JSON.parse(localStorage.getItem('erfassung')||'{}'))}catch(e){}
 const merk=()=>{try{localStorage.setItem('erfassung',JSON.stringify(C))}catch(e){}};
@@ -592,7 +592,7 @@ $('#edDel').onclick=async()=>{const id=S.offen,a=S.art.get(id);if(!await ask(`${
 function aehnliche(a){
   const tok=s=>String(s||'').toLowerCase().split(/[^a-z0-9äöüß]+/).filter(w=>w.length>2);
   const mine=new Set([...tok(a.marke),...tok(a.kaliber),...tok(a.name)]);
-  return [...S.art.values(),...S.exp].filter(b=>b.id!==a.id&&b.preis&&b.kategorie1&&b.kategorie1===a.kategorie1).map(b=>({b,s:[...tok(b.marke),...tok(b.kaliber),...tok(b.name)].filter(w=>mine.has(w)).length+(b.marke&&b.marke===a.marke?2:0)})).filter(x=>x.s>0).sort((x,y)=>y.s-x.s).slice(0,5).map(x=>x.b)}
+  const top=k=>String(k||'').split('/')[0];const seen=new Set();return [...S.art.values(),...S.exp,...S.vorl].filter(b=>{if(b.id===a.id||!b.preis||!b.kategorie1||top(b.kategorie1)!==top(a.kategorie1))return false;if(b.sku&&seen.has(b.sku))return false;seen.add(b.sku);return true}).map(b=>({b,s:[...tok(b.marke),...tok(b.kaliber),...tok(b.name)].filter(w=>mine.has(w)).length+(b.marke&&b.marke===a.marke?2:0)})).filter(x=>x.s>0).sort((x,y)=>y.s-x.s).slice(0,5).map(x=>x.b)}
 
 /* ---------- Export ---------- */
 const SPALTEN=['type','product_sku','product_name','product_name_en','product_price','product_is_inventory_tracked','product_quantity','product_is_available','product_media_main_image_url','product_media_main_image_alt','product_media_main_image_alt_en','product_description','product_description_en','product_category_1','product_category_2','product_is_featured','product_brand','product_weight','product_is_shipping_required','product_seo_title','product_seo_title_en','product_seo_description','product_seo_description_en','product_media_gallery_image_url_1','product_media_gallery_image_alt_1','product_media_gallery_translated_image_alt_1_en','product_media_gallery_image_url_2','product_media_gallery_image_alt_2','product_media_gallery_translated_image_alt_2_en','product_media_gallery_image_url_3','product_media_gallery_image_alt_3','product_media_gallery_translated_image_alt_3_en'];
@@ -654,6 +654,7 @@ function neuZeichnen(){zaehlen();if(S.offen){const a=S.art.get(S.offen);if(a){$(
 /* ---------- Start ---------- */
 (async()=>{
   route();
+  fetch('vorlagen.json').then(r=>r.ok?r.json():[]).then(v=>{if(Array.isArray(v))S.vorl=v.map(o=>({...o,id:'v_'+o.sku}))}).catch(()=>{});
   const [db,smp,ast,dl,usr]=await Promise.all(['db','sample','assets','downloads','user'].map(n=>claude.use(n).catch(()=>null)));
   Object.assign(S,{db,smp,ast,dl,usr});
   try{S.uid=usr?await usr.id():null}catch(e){}
