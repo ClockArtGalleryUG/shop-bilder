@@ -1,0 +1,35 @@
+SICHERUNG DER ERFASSUNGS-APP (Artikel-Erfassung)
+================================================
+
+Hier liegt der vollständige Code der App „Artikel-Erfassung“ der Clock Art Gallery UG.
+Falls die App auf claude.ai noch einmal verschwindet, kann Claude sie aus dieser Datei
+in wenigen Minuten neu veröffentlichen.
+
+Aktuelle App (neu aufgebaut am 13.12.2026):
+  Link: https://claude.ai/artifact/9FJ4abQnP1yKf37BQ15DqV
+  Slug für Claude: 42c80965-fc9c-4344-904d-9b4af414062c
+
+Wiederherstellen (Anweisung an Claude):
+  „Veröffentliche die App aus shop-bilder/app-sicherung/artikel-erfassung/index.html neu
+   und richte die Fähigkeiten wie in dieser Datei beschrieben ein.“
+
+Fähigkeiten (declare_capabilities):
+  db:        rules [{path:"einstellungen", read:"view", write:"admin"}]
+  sample:    {images:true}
+  assets:    {upload:"interact"}
+  downloads: true
+  user:      {}
+
+Datenbank:
+  artikel/<id>        ein Dokument je Artikel (Status neu, analyse, zu prüfen, freigegeben, fehler, exportiert)
+  zaehler/ET          {gruppe, unter} = zuletzt vergebene ET-Nummer, z. B. 41 und 3 = ET041.03
+  zaehler/<Serie>     {letzte} für TU, AU, TIU, GU, UW, WZ, MA, FL, AR
+  einstellungen/haupt {textSofort, preisliste, zusatz}
+
+Zählerstand beim Neuaufbau (zuletzt vergeben):
+  ET041.03, TU051, AU010, TIU003, GU001, UW015, WZ047, MA002, FL013, AR – (noch keiner)
+  ET050–ET063 werden nie neu vergeben.
+
+Hinweis: Die Artikeldaten (Texte, Fotos in der App) liegen nicht in dieser Sicherung,
+sondern nur in der App-Datenbank. Exportierte Artikel stehen in den Importdateien
+und ihre Bilder in diesem Repository.

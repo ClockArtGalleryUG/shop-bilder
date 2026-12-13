@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Artikel-Erfassung</title>
+<meta name="claude:search" content="Handy-App zum Erfassen von Shop-Artikeln per Foto: Fotos aufnehmen, Claude schreibt Name, Beschreibung, SEO-Texte und vergibt Artikelnummern, ein Admin prüft und exportiert eine Importdatei für den Onlineshop. Dunkelblaue Oberfläche mit Reitern für Erfassen, Meine Fotos, Prüfen, Export und Regeln. Ähnlich einer Inventar- oder Warenwirtschafts-App.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a2540;--card:#113259;--card2:#173f6d;--line:#2a5585;--ink:#ffffff;--mut:#b7c9de;--sky:#8fd3ff;--pink:#ff5c8a;--ok:#7fe0a8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card2);padding:8px 14px;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+button.pri{background:var(--sky);color:#06213b;border-color:var(--sky);font-weight:700}
+button.warn{background:transparent;border-color:var(--pink);color:var(--pink)}
+button:disabled{opacity:.45;cursor:default}
+input,select,textarea{width:100%;font-size:16px;background:#0d2c4f;border:1px solid var(--line);border-radius:8px;padding:10px}
+textarea{min-height:110px;resize:vertical}
+label{display:block;font-size:14px;color:var(--mut);margin:12px 0 4px}
+a{color:var(--sky)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.top{max-width:1100px;margin:0 auto;padding:12px 16px 0;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.top h1{font-size:26px;font-weight:700}
+.top span{color:var(--mut);font-size:14px}
+nav{max-width:1100px;margin:0 auto;display:flex;gap:4px;overflow-x:auto;padding:8px 12px}
+nav a{flex:none;text-decoration:none;color:var(--mut);padding:10px 14px;border-radius:999px;font-weight:600;min-height:44px;display:flex;align-items:center}
+nav a.on{background:var(--sky);color:#06213b}
+nav a[hidden]{display:none}
+main{max-width:1100px;margin:0 auto;padding:16px 16px 80px}
+.note{background:var(--card);border-left:4px solid var(--pink);padding:10px 14px;border-radius:8px;margin:0 0 14px;font-size:15px}
+.note:empty{display:none}
+</style>
+<header>
+<div class="top"><h1>Artikel-Erfassung</h1><span>Clock Art Gallery</span></div>
+<nav id="nav">
+<a href="#erfassen" data-v="erfassen">Erfassen</a>
+<a href="#meine" data-v="meine">Meine Fotos</a>
+<a href="#pruefen" data-v="pruefen" hidden>Prüfen</a>
+<a href="#export" data-v="export" hidden>Export</a>
+<a href="#regeln" data-v="regeln" hidden>Regeln</a>
+</nav>
+</header>
+
+<style>
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px;margin:6px 0 14px}
+.seg button{text-align:left;padding:12px 14px;line-height:1.3}
+.seg button b{display:block;font-size:17px}
+.seg button small{color:var(--mut)}
+.seg button.on{background:var(--sky);color:#06213b;border-color:var(--sky)}
+.seg button.on small{color:#173f6d}
+.box{background:var(--card);border-radius:14px;padding:16px;margin:0 0 16px}
+.box h2{font-size:20px;margin-bottom:6px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pick{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.pick label{margin:0;flex:1 1 200px;display:flex;align-items:center;justify-content:center;min-height:88px;border:2px dashed var(--sky);border-radius:14px;color:var(--ink);font-size:18px;font-weight:700;cursor:pointer;text-align:center;padding:10px}
+.pick input{position:absolute;width:1px;height:1px;opacity:0}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:12px}
+.thumbs div{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#082038}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.thumbs button{position:absolute;top:4px;right:4px;min-height:32px;padding:2px 9px;background:rgba(10,37,64,.85)}
+.prog{font-size:15px;color:var(--mut);margin-top:10px;min-height:1.5em}
+.chk{display:flex;gap:10px;align-items:center;margin:10px 0;color:var(--ink);font-size:16px}
+.chk input{width:22px;height:22px}
+.det{position:relative;margin-top:12px;border-radius:10px;overflow:hidden;background:#000}
+.det img{width:100%;display:block}
+.det i{position:absolute;border:3px solid var(--sky);border-radius:4px;font-style:normal;cursor:pointer}
+.det i b{position:absolute;left:-3px;top:-3px;background:var(--sky);color:#06213b;font-size:13px;padding:1px 6px;border-radius:4px 0 4px 0}
+.det i.aus{border-color:var(--pink);background:rgba(255,92,138,.25)}
+.det i.aus b{background:var(--pink);color:#fff}
+</style>
+<main id="main"><p class="note" id="hinweis">App wird geladen …</p></main>
+
+<style>
+.list{display:grid;gap:10px}
+.item{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border-radius:12px;padding:8px;cursor:pointer;border:1px solid transparent;text-align:left;width:100%;min-height:88px}
+.item:hover{border-color:var(--line)}
+.item img,.item .ph{width:72px;height:72px;object-fit:cover;border-radius:8px;background:#082038;display:block}
+.item b{display:block;font-size:15px}
+.item .nm{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.item small{color:var(--mut)}
+.st{font-size:13px;padding:3px 9px;border-radius:999px;background:var(--card2);white-space:nowrap}
+.st.zu{background:var(--sky);color:#06213b}
+.st.fr{background:var(--ok);color:#06213b}
+.st.fe{background:var(--pink);color:#fff}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.chips button{border-radius:999px;padding:6px 14px}
+.chips button.on{background:var(--sky);color:#06213b;border-color:var(--sky)}
+#sheet{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;display:none}
+#sheet.open{display:block}
+.sh{max-width:900px;margin:0 auto;padding:0 16px 120px}
+.shtop{position:sticky;top:0;background:var(--bg);display:flex;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);z-index:2}
+.shtop h2{font-size:22px;flex:1}
+.big{margin-top:14px;border-radius:12px;overflow:hidden;background:#000}
+.big img{width:100%;max-height:70vh;object-fit:contain;display:block}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:8px 0}
+.strip img{width:72px;height:72px;object-fit:cover;border-radius:8px;cursor:pointer;flex:none;border:2px solid transparent}
+.strip img.on{border-color:var(--sky)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 16px}
+.links{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.links a{padding:9px 13px;border:1px solid var(--line);border-radius:999px;text-decoration:none;font-size:15px}
+.frage{background:var(--card);border-radius:10px;padding:10px 12px;margin:8px 0}
+.unsicher{background:var(--card);border-left:4px solid var(--pink);border-radius:8px;padding:10px 12px;margin-top:12px}
+.sim{display:grid;gap:6px;margin-top:6px}
+.sim div{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--card);border-radius:8px;padding:6px 10px;flex-wrap:wrap}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 16px;z-index:3}
+.bar div{max-width:900px;margin:0 auto;display:flex;gap:8px;flex-wrap:wrap}
+.bar button{flex:1 1 130px}
+.vorschau{background:#fff;color:#111;border-radius:10px;padding:12px 14px;margin-top:8px;font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:8px;border-bottom:1px solid var(--line);text-align:left}
+</style>
+<div id="sheet"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const pad=(n,l)=>String(n).padStart(l,'0');
+const SERIEN={TU:'Taschenuhr',AU:'Armbanduhr',TIU:'Tischuhr',GU:'Großuhr',UW:'Uhrwerk',WZ:'Werkzeug',MA:'Maschine',FL:'Fachliteratur',AR:'Antikes & Rares'};
+const UMBUCHEN=['TU','AU','TIU','GU','FL','MA','AR'];
+const KATS=['Uhren/Taschenuhren','Uhren/Armbanduhren','Uhren/Chronographen','Uhren/Tisch-, Wand- und Großuhren','Uhrwerke','Werkzeug & Maschinen','Fachliteratur','Antikes & Rares','Schmuckzubehör','Ersatzteile/Aufzugwellen','Ersatzteile/Großuhr-/Weckerteile','Ersatzteile/Zylinder','Ersatzteile/Räder und Triebe','Ersatzteile/Spiralen','Ersatzteile/Zeiger','Ersatzteile/Unruhen','Ersatzteile/Uhrgläser','Ersatzteile/Sonstige Ersatzteile','Ersatzteile/Federn','Ersatzteile/Winkelhebel und Schrauben','Ersatzteile/Kronen','Ersatzteile/Unruhwellen'];
+const STATUS={neu:['wartet auf Texte',''],analyse:['Claude schreibt …',''],'zu prüfen':['zu prüfen','zu'],freigegeben:['freigegeben','fr'],fehler:['Fehler','fe'],exportiert:['exportiert','']};
+const PREISLISTE_STD=`Unruhwellen 19,90 € (Nobel-/Zweitmarken: Rolex 28,90, Jaeger-LeCoultre 22,90 bzw. Kal. 410 36,90, Minerva 24,90, Omega Kal. 30/30T2 22,90, IWC 21,90)
+Unruh komplett im Tütchen 24,90 €
+Taucherkronen 19,90 € · Kronen Chrom/Doublé 9,90 €
+Räder/Triebe 13,90 €
+Aufzugwellen 9,90 € (Rolex 22,90, IWC 19,90, Jaeger-LeCoultre 18,90, Zenith 15,90, Omega 14,90, Longines 11,90)
+Zylinder, Wecker-Zugfedern, Friktionsfedern 9,90 €
+Spiralen, Zeiger, Rückerzeiger 7,90 €
+Körnerschrauben, Unruhlager, Körnerbolzen 4,90 €
+Uhrgläser meist 9,90 € · Winkelhebel 12,50 €
+Bergeon-Federwinder 34,90 €`;
+
+const S={db:null,smp:null,ast:null,dl:null,usr:null,uid:null,admin:false,art:new Map(),exp:[],set:{},imgMax:5,geladen:false,blobs:new Map(),queue:[],busy:false,filter:'zu prüfen'};
+const E={modus:'ET',fotoArt:'einzeln',warenart:'auto',fotos:[],det:[],neueGruppe:true,lauf:''};
+try{const m=JSON.parse(localStorage.getItem('erf')||'{}');if(m.warenart)E.warenart=m.warenart;}catch(e){}
+const merk=()=>{try{localStorage.setItem('erf',JSON.stringify({warenart:E.warenart}))}catch(e){}};
+
+/* ---------- Bilder ---------- */
+async function bitmap(file){try{return await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){const u=URL.createObjectURL(file);const i=new Image();i.src=u;await i.decode();return i}}
+const toBlob=(c,q=.88)=>new Promise(r=>c.toBlob(r,'image/jpeg',q));
+async function prep(file,max=2000){const b=await bitmap(file);const W=b.width,H=b.height,k=Math.min(1,max/Math.max(W,H));const c=document.createElement('canvas');c.width=Math.round(W*k);c.height=Math.round(H*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);return {canvas:c,blob:await toBlob(c),w:c.width,h:c.height}}
+async function cropSquare(src,b){
+  const p=.05;let x=b.x-b.w*p,y=b.y-b.h*p,x2=b.x+b.w*(1+p),y2=b.y+b.h*(1+p);
+  x=Math.max(0,x);y=Math.max(0,y);x2=Math.min(src.width,x2);y2=Math.min(src.height,y2);
+  const w=x2-x,h=y2-y,side=Math.max(w,h),k=800/side;
+  const c=document.createElement('canvas');c.width=c.height=800;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,800,800);
+  g.drawImage(src,x,y,w,h,(side-w)/2*k,(side-h)/2*k,w*k,h*k);return toBlob(c,.9)}
+async function hochladen(blob){const r=await S.ast.upload(new File([blob],'foto.jpg',{type:'image/jpeg'}));S.blobs.set(r.id,blob);return r.id}
+async function holBlob(id){if(S.blobs.has(id))return S.blobs.get(id);const r=await fetch('/_blob/'+id);if(!r.ok)throw new Error('Bild nicht ladbar');const b=await r.blob();S.blobs.set(id,b);return b}
+const bildUrl=id=>'/_blob/'+encodeURIComponent(id);
+
+/* ---------- Nummern ---------- */
+async function mitLease(path,fn){
+  const ref=S.db.doc(path);
+  for(let i=0;i<25;i++){
+    const r=await ref.acquire({holder:S.uid||'gast',ttlMs:8000});
+    if(r.acquired){const s=await ref.get();return fn(ref,s.exists?{...s.data()}:{},s.exists)}
+    await sleep(400+Math.random()*600)}
+  throw new Error('Nummernzähler ist gerade belegt – bitte gleich nochmal.')}
+const schreib=(ref,ex,d)=>ex?ref.update(d):ref.set(d);
+const nextNr=serie=>mitLease('zaehler/'+serie,async(ref,d,ex)=>{const n=(Number(d.letzte)||0)+1;await schreib(ref,ex,{letzte:n});return serie+pad(n,3)});
+const fmtET=(g,u)=>'ET'+pad(g,3)+'.'+(u>99?pad(u,3):pad(u,2));
+const claimET=(anz,neu)=>mitLease('zaehler/ET',async(ref,d,ex)=>{let g=Number(d.gruppe)||41,u=Number(d.unter)||0;if(neu){g++;while(g>=50&&g<=63)g++;u=0}const out=[];for(let i=0;i<anz;i++){u++;out.push(fmtET(g,u))}await schreib(ref,ex,{gruppe:g,unter:u});return out});
+async function freigebenET(sku){const m=/^ET(\d+)\.(\d+)$/.exec(sku||'');if(!m)return;await mitLease('zaehler/ET',async(ref,d,ex)=>{if(ex&&Number(d.gruppe)===+m[1]&&Number(d.unter)===+m[2])await ref.update({unter:+m[2]-1})})}
+async function etStand(){try{const s=await S.db.doc('zaehler/ET').get();const d=s.exists?s.data():{};const g=Number(d.gruppe)||41,u=Number(d.unter)||0;return {g,u}}catch(e){return null}}
+
+/* ---------- Artikel ---------- */
+async function neuerArtikel(d){const ref=S.db.collection('artikel').doc();await ref.set({status:'neu',erfasstVon:S.uid||'',erfasstAm:Date.now(),geaendertAm:Date.now(),preis:'',...d});return ref.id}
+const upd=(id,d)=>S.db.doc('artikel/'+id).update({...d,geaendertAm:Date.now()});
+const autoText=()=>S.admin||!!S.set.textSofort;
+function einreihen(ids){for(const id of ids)if(!S.queue.includes(id))S.queue.push(id);arbeite()}
+async function arbeite(){if(S.busy)return;S.busy=true;try{while(S.queue.length){const id=S.queue.shift();await analysiere(id)}}finally{S.busy=false}}
+
+function regeln(){return `Du schreibst für die Clock Art Gallery UG (Potsdam), einen kleinen Uhrmacherbetrieb. Der Shop verkauft gebrauchte Uhren, Uhrwerke, Werkzeug, Maschinen, Fachliteratur, "Antikes & Rares" und originale unbenutzte Ersatzteile (NOS) aus aufgelösten Uhrmacherwerkstätten. Käufer: Uhrmacher, Azubis, Gesellen, Sammler.
+FESTE REGELN:
+- Nichts raten. Unleserliche oder unsichere Marken, Kaliber oder Nummern NICHT erfinden, sondern ins Feld "unsicher" schreiben. Die Marke nennen, wo sie sicher zu erkennen ist.
+- Einzelstücke (Uhren, Werke, Werkzeug, Maschinen, Bücher): warmer, positiver, menschlicher Ton – wie ein Uhrmacher, der dem Kunden das Stück in die Hand gibt. Drei Absätze in <p>: 1. Hersteller, Geschichte, Epoche (nur gesichertes Wissen); 2. das Stück selbst mit allem, was auf den Fotos zu sehen ist; 3. Werk und Funktion – bei Uhren immer "… läuft anstandslos", nie "nicht geprüft". Danach als letzter Absatz genau: <p>Aus dem Bestand einer aufgelösten Uhrmacherwerkstatt. Lieferung wie abgebildet.</p>
+- Niemals Mängel, Patina, Kratzer, Abnutzung oder Gebrauchsspuren erwähnen – das zeigen die Fotos.
+- Antikes & Rares (AR) = alles OHNE Uhrbezug (Barometer, Thermometer, Lampen, Skulpturen, Figuren, Bilder, Deko). Uhren, auch antike, NIE AR. Bei AR die Werkstatt-Herkunft nicht nennen; Lampen "funktioniert", Skulpturen ohne Funktionssatz.
+- Ersatzteile (ET): sachlich, ohne Füllstoff. Muster: <p>Original {Teil} für {Marke Kaliber} – unbenutzt und noch in der beschrifteten Originalverpackung aus dem Lager einer aufgelösten Uhrmacherei. {Packungsangaben}</p><p>Bitte die Passform anhand von Marke und Kaliber prüfen. Preis pro Stück.</p>
+- Flume: Nur Packungen mit Flume-Logo (RF) tragen Flume-Nummern. U-/W-Nummern auf Georg-Jacob- oder DHZ-Tütchen sind KEINE Flume-Nummern: "Packungsnummer U …".
+- Namen: Teil oder Uhrart, Marke, Kaliber zuerst. Zoll als 10 1/2''' schreiben (nicht ½).
+- Preis: Für Einzelstücke NIE einen Preis nennen (preis = null) – den Preis setzt der Inhaber selbst. Ersatzteile: Preis nur aus der Preisliste, sonst null.
+- Keine Lagernummer in die Beschreibung schreiben (die App fügt sie an).
+- Englische Felder sind gleichwertige Übersetzungen.
+- Höchstens 2 Rückfragen, nur wenn ohne Antwort ein falscher Text entstünde.
+WARENARTEN: TU Taschenuhr, AU Armbanduhr, TIU Tischuhr, GU Großuhr (Wand-/Standuhr), UW Uhrwerk, WZ Werkzeug, MA Maschine, FL Fachliteratur, AR Antikes & Rares, ET Ersatzteil.
+KATEGORIEN (genau so schreiben): ${KATS.join(' | ')}. Chronographen bekommen Uhren/Armbanduhren und als kategorie2 Uhren/Chronographen.
+PREISLISTE ERSATZTEILE:
+${S.set.preisliste||PREISLISTE_STD}
+${S.set.zusatz?'ZUSÄTZLICHE REGELN DES INHABERS:\n'+S.set.zusatz:''}`}
+
+async function analysiere(id){
+  const a=S.art.get(id)||(await S.db.doc('artikel/'+id).get()).data();
+  if(!a)return;
+  if(!S.smp){await upd(id,{status:'fehler',fehler:'Claude ist in dieser Ansicht nicht verfügbar.'});return}
+  await upd(id,{status:'analyse',fehler:''});
+  try{
+    const ids=(a.fotos||[]).slice(0,S.imgMax);const imgs=[];for(const f of ids)imgs.push(await holBlob(f));
+    const istET=a.art==='ET';
+    const antworten=(a.rueckfragen||[]).filter(q=>q.antwort).map(q=>`Frage: ${q.frage}\nAntwort des Inhabers: ${q.antwort}`).join('\n');
+    const bisher=['name','marke','kaliber'].filter(k=>a[k]&&a.korrigiert?.[k]).map(k=>`${k}: ${a[k]}`).join('\n');
+    const prompt=`${regeln()}
+
+AUFGABE: ${istET?'Die Fotos zeigen EIN Ersatzteil-Tütchen (oder Röhrchen/Packung) aus einem Sammeltütchen-Konvolut. Lies die Beschriftung genau.':'Die Fotos zeigen EIN Einzelstück von mehreren Seiten.'}
+${a.hinweis?'Hinweis vom Sammelfoto: '+a.hinweis:''}
+${!istET&&a.serie?'Warenart ist vorgegeben: '+a.serie+' ('+SERIEN[a.serie]+').':''}
+${istET?'Wenn das Foto in Wahrheit ein komplettes Stück zeigt (ganze Taschenuhr, Armbanduhr, Tischuhr, Großuhr, Buch, Maschine oder Antikes), setze ganzstueck=true und die passende Warenart.':''}
+${bisher?'Vom Inhaber korrigiert – unbedingt übernehmen:\n'+bisher:''}
+${antworten}
+
+Antworte NUR mit diesem JSON:
+{"serie":"TU|AU|TIU|GU|UW|WZ|MA|FL|AR|ET","ganzstueck":false,"name":"","name_en":"","marke":"","kaliber":"","kategorie1":"","kategorie2":"","beschreibung":"<p>…</p>","beschreibung_en":"<p>…</p>","seo_title":"max 60 Zeichen","seo_title_en":"","seo_desc":"max 160 Zeichen, endet mit – Clock Art Gallery","seo_desc_en":"","alt":"Bild-Alttext","alt_en":"","gewicht":"0,2","preis":null,"unsicher":"","rueckfragen":["…"]}`;
+    const r=await S.smp.json(prompt,{images:imgs,modelTier:'complex',cache:false});
+    if(!r||typeof r!=='object'||!r.name)throw {code:'invalid_json'};
+    const s=x=>typeof x==='string'?x.trim():'';
+    const d={name:s(r.name),name_en:s(r.name_en),marke:s(r.marke),kaliber:s(r.kaliber),kategorie1:KATS.includes(s(r.kategorie1))?s(r.kategorie1):s(r.kategorie1),kategorie2:s(r.kategorie2),beschreibung:s(r.beschreibung),beschreibung_en:s(r.beschreibung_en),seo_title:s(r.seo_title),seo_title_en:s(r.seo_title_en),seo_desc:s(r.seo_desc),seo_desc_en:s(r.seo_desc_en),alt:s(r.alt),alt_en:s(r.alt_en),gewicht:s(String(r.gewicht??'')),unsicher:s(r.unsicher),status:'zu prüfen',fehler:''};
+    const alteFragen=(a.rueckfragen||[]).filter(q=>q.antwort);
+    const neue=(Array.isArray(r.rueckfragen)?r.rueckfragen:[]).map(String).filter(Boolean).slice(0,2).map(f=>({frage:f,antwort:''}));
+    d.rueckfragen=[...alteFragen,...neue].slice(-4);
+    const korr=a.korrigiert||{};for(const k of Object.keys(korr))if(korr[k]&&a[k])d[k]=a[k];
+    let serie=s(r.serie).toUpperCase();
+    if(istET&&r.ganzstueck&&UMBUCHEN.includes(serie)){
+      const neu=await nextNr(serie);await freigebenET(a.sku);
+      d.art='einzel';d.serie=serie;d.alteNr=a.sku;d.sku=neu;
+      if(!a.preis)d.preis='';
+    }else if(istET){
+      if(!a.preis&&r.preis!=null&&r.preis!==''){d.preis=String(r.preis).replace('.',',').replace(/[^\d,]/g,'');d.preisQuelle='Preisliste – bitte bestätigen'}
+    }else{
+      if(!a.sku){if(!SERIEN[serie])serie='';if(serie){d.serie=serie;d.sku=await nextNr(serie)}}
+    }
+    await upd(id,d);
+  }catch(e){
+    const m={not_granted:'Claude wurde nicht erlaubt.',rate_limited:'Zu viele Anfragen – bitte später „Nochmal versuchen“.',invalid_json:'Claudes Antwort war unvollständig.',refused:'Claude hat dieses Foto abgelehnt.'}[e?.code]||'Verbindungsfehler: '+(e?.message||e?.code||'unbekannt');
+    await upd(id,{status:'fehler',fehler:m}).catch(()=>{});
+  }
+}
+
+/* ---------- Sammelfoto ---------- */
+async function finde(canvasObj){
+  const p=`Auf dem Foto liegen mehrere kleine Ersatzteil-Tütchen, Röhrchen oder Packungen einer Uhrmacherei. Finde JEDES einzelne Tütchen. Gib für jedes ein Rechteck an, das das ganze Tütchen mitsamt Beschriftung umschließt, in Promille der Bildbreite bzw. Bildhöhe (0–1000): x,y = linke obere Ecke, w,h = Breite und Höhe. Kein Tütchen doppelt, keines auslassen. Liegt eine gelbe Karte mit einer Zahl im Bild, gib die Zahl als "karte" an (sonst null); die Karte ist kein Tütchen. "text" = kurze Abschrift der Beschriftung (was sicher lesbar ist).
+Antworte NUR mit JSON: {"karte":null,"tuetchen":[{"x":0,"y":0,"w":0,"h":0,"text":""}]}`;
+  const r=await S.smp.json(p,{images:[canvasObj.blob],modelTier:'complex',cache:false});
+  const W=canvasObj.w,H=canvasObj.h;
+  let t=(r?.tuetchen||[]).map(b=>({x:+b.x/1000*W,y:+b.y/1000*H,w:+b.w/1000*W,h:+b.h/1000*H,text:String(b.text||''),aus:false})).filter(b=>b.w>8&&b.h>8&&isFinite(b.x+b.y));
+  const hs=t.map(b=>b.h).sort((a,b)=>a-b),mh=hs[Math.floor(hs.length/2)]||1;
+  t.sort((a,b)=>(a.y+a.h/2)-(b.y+b.h/2));
+  const rows=[];for(const b of t){const cy=b.y+b.h/2,last=rows[rows.length-1];if(last&&cy-last.cy<mh*.5)last.items.push(b);else rows.push({cy,items:[b]})}
+  t=rows.flatMap(r=>r.items.sort((a,b)=>a.x-b.x));
+  return {karte:r?.karte==null?null:Number(r.karte),tuetchen:t}}
+
+/* ---------- Ansichten ---------- */
+const views={erfassen:vErfassen,meine:vMeine,pruefen:vPruefen,export:vExport,regeln:vRegeln};
+function route(){let v=location.hash.slice(1)||'erfassen';if(!views[v]||(['pruefen','export','regeln'].includes(v)&&!S.admin))v='erfassen';for(const a of document.querySelectorAll('nav a'))a.classList.toggle('on',a.dataset.v===v);S.view=v;views[v]()}
+addEventListener('hashchange',route);
+const hinweis=t=>`<p class="note" id="hinweis">${esc(t)}</p>`;
+function grundHinweis(){if(!S.db)return 'Die Datenbank ist in dieser Ansicht nicht erreichbar. Bitte die App über claude.ai öffnen und angemeldet sein.';if(!S.ast)return 'Fotos hochladen ist für dich noch nicht freigeschaltet. Der Inhaber muss dich in „Teilen“ mindestens als Mitwirkende/n eintragen.';if(!S.smp)return 'Claude ist hier nicht verfügbar – Fotos werden gespeichert, Texte entstehen später.';return S.geladen?'':'Artikel werden geladen …'}
+
+function vErfassen(){
+  const m=E.modus;
+  $('#main').innerHTML=`${hinweis(grundHinweis())}
+  <section class="box"><h2>Was fotografierst du?</h2>
+  <div class="seg" id="modus">
+   <button data-m="ET" class="${m==='ET'?'on':''}"><b>Ersatzteil im Sammeltütchen</b><small>Nummer wie ET041.04</small></button>
+   <button data-m="einzel" class="${m==='einzel'?'on':''}"><b>Einzelstück</b><small>Uhr, Werk, Werkzeug, Buch … mehrere Fotos = ein Artikel</small></button>
+  </div>
+  ${m==='ET'?`<h2>Was ist auf den Fotos?</h2><div class="seg" id="fart">
+   <button data-f="einzeln" class="${E.fotoArt==='einzeln'?'on':''}"><b>Ein Foto = ein Artikel</b><small>jedes Tütchen einzeln</small></button>
+   <button data-f="sammel" class="${E.fotoArt==='sammel'?'on':''}"><b>Sammelfoto</b><small>viele Tütchen auf einem Bild, 6–12 sind ideal</small></button>
+   <button data-f="sammelmehr" class="${E.fotoArt==='sammelmehr'?'on':''}"><b>Sammelfoto in mehreren Bildern</b><small>gelbe Nummernkarte, Nummern laufen durch</small></button>
+  </div>
+  <p class="prog" id="etstand">Aktuelles Konvolut wird gelesen …</p>
+  ${E.fotoArt==='einzeln'?`<button id="neuET">Neues Konvolut beginnen</button>`:`<label class="chk"><input type="checkbox" id="ngr" ${E.neueGruppe?'checked':''}> Neue ET-Nummer für dieses Sammelfoto</label>`}`
+  :`<label for="wa">Warenart</label><select id="wa"><option value="auto">Automatisch erkennen (Claude vergibt die Nummer)</option>${Object.entries(SERIEN).map(([k,v])=>`<option value="${k}" ${E.warenart===k?'selected':''}>${k} · ${esc(v)}</option>`).join('')}</select>`}
+  <div class="pick">
+   <label>📷 Foto aufnehmen<input type="file" accept="image/*" capture="environment" ${m==='einzel'||E.fotoArt==='sammelmehr'?'multiple':''} id="cam"></label>
+   <label>Aus Galerie wählen<input type="file" accept="image/*" multiple id="gal"></label>
+  </div>
+  <div id="ablage"></div>
+  <p class="prog" id="prog">${esc(E.lauf)}</p>
+  </section>`;
+  $('#modus').onclick=e=>{const b=e.target.closest('button');if(!b)return;E.modus=b.dataset.m;E.fotos=[];E.det=[];vErfassen()};
+  $('#fart')?.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;E.fotoArt=b.dataset.f;E.det=[];E.fotos=[];vErfassen()});
+  $('#wa')?.addEventListener('change',e=>{E.warenart=e.target.value;merk()});
+  $('#ngr')?.addEventListener('change',e=>E.neueGruppe=e.target.checked);
+  $('#neuET')?.addEventListener('click',async()=>{if(!S.db)return;await mitLease('zaehler/ET',async(ref,d,ex)=>{let g=(Number(d.gruppe)||41)+1;while(g>=50&&g<=63)g++;await schreib(ref,ex,{gruppe:g,unter:0})});zeigeET()});
+  for(const id of ['cam','gal'])$('#'+id).addEventListener('change',e=>{const fs=[...e.target.files];e.target.value='';fotosGewaehlt(fs)});
+  if(m==='ET')zeigeET();
+  ablage();
+}
+async function zeigeET(){const el=$('#etstand');if(!el||!S.db)return;const s=await etStand();if(s&&$('#etstand'))el.textContent=`Aktuelles Konvolut ET${pad(s.g,3)} · nächste Nummer ${fmtET(s.g,s.u+1)}`}
+const prog=t=>{E.lauf=t;const p=$('#prog');if(p)p.textContent=t};
+
+async function fotosGewaehlt(files){
+  if(!files.length)return;
+  if(!S.db||!S.ast){prog('Speichern ist hier nicht möglich (siehe Hinweis oben).');return}
+  if(E.modus==='einzel'){for(const f of files){const p=await prep(f);E.fotos.push({...p,url:URL.createObjectURL(p.blob)})}ablage();return}
+  if(E.fotoArt==='einzeln'){
+    let n=0;
+    try{for(const f of files){prog(`Foto ${++n} von ${files.length} wird gespeichert …`);const p=await prep(f);const fid=await hochladen(p.blob);const [sku]=await claimET(1,false);const id=await neuerArtikel({art:'ET',serie:'ET',sku,fotos:[fid]});if(autoText())einreihen([id])}
+      prog(`${files.length} Foto(s) gespeichert.${autoText()?' Claude schreibt die Texte.':' Texte entstehen beim Prüfen.'}`);zeigeET()}
+    catch(e){prog('Fehler beim Speichern: '+(e.message||e.code))}
+    return}
+  if(!S.smp){prog('Für Sammelfotos wird Claude gebraucht – hier nicht verfügbar.');return}
+  for(const f of files){const p=await prep(f);E.det.push({...p,url:URL.createObjectURL(p.blob),karte:null,tuetchen:null,ord:E.det.length})}
+  if(E.fotoArt==='sammel'&&E.det.length>1)E.det=E.det.slice(-1);
+  ablage();
+  for(const d of E.det){if(d.tuetchen)continue;prog(`Claude sucht die Tütchen auf Bild ${E.det.indexOf(d)+1} …`);try{const r=await finde(d);d.karte=r.karte;d.tuetchen=r.tuetchen}catch(e){d.tuetchen=[];d.fehler=e.code==='not_granted'?'Claude wurde nicht erlaubt.':'Erkennung fehlgeschlagen – Bild neu wählen.'}ablage()}
+  E.det.sort((a,b)=>(a.karte??1e9+a.ord)-(b.karte??1e9+b.ord));
+  prog('Tippe auf ein Rechteck, um ein Tütchen wegzulassen. Dann „Anlegen“.');ablage();
+}
+function ablage(){
+  const el=$('#ablage');if(!el)return;
+  if(E.modus==='einzel'){
+    el.innerHTML=E.fotos.length?`<div class="thumbs">${E.fotos.map((f,i)=>`<div><img src="${f.url}" alt="Foto ${i+1}"><button data-x="${i}" aria-label="Foto entfernen">✕</button></div>`).join('')}</div>
+    <div class="row" style="margin-top:12px"><button class="pri" id="fertig">Artikel fertig – Texte erstellen (${E.fotos.length} Foto${E.fotos.length>1?'s':''})</button><button id="verwerfen">Verwerfen</button></div>`:'<p class="prog">Mach so viele Fotos, wie du willst. Dann „Artikel fertig“.</p>';
+    el.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{E.fotos.splice(+b.dataset.x,1);ablage()});
+    $('#verwerfen')?.addEventListener('click',()=>{E.fotos=[];ablage()});
+    $('#fertig')?.addEventListener('click',einzelFertig);return}
+  if(E.fotoArt==='einzeln'){el.innerHTML='';return}
+  const anz=E.det.reduce((s,d)=>s+(d.tuetchen||[]).filter(b=>!b.aus).length,0);
+  let nr=0;
+  el.innerHTML=E.det.map((d,di)=>`<div class="det" data-d="${di}"><img src="${d.url}" alt="Sammelfoto ${di+1}">${(d.tuetchen||[]).map((b,bi)=>{const lab=b.aus?'–':++nr;return `<i data-b="${bi}" class="${b.aus?'aus':''}" style="left:${b.x/d.w*100}%;top:${b.y/d.h*100}%;width:${b.w/d.w*100}%;height:${b.h/d.h*100}%"><b>${lab}</b></i>`}).join('')}</div>
+   <p class="prog">${d.tuetchen?`Bild ${di+1}${d.karte!=null?' · Karte '+esc(d.karte):''}: ${d.tuetchen.length} Tütchen erkannt${d.fehler?' · '+esc(d.fehler):''}`:'Claude sucht …'}</p>`).join('')+
+   (E.det.length&&E.det.every(d=>d.tuetchen)?`<div class="row"><button class="pri" id="anlegen" ${anz?'':'disabled'}>${anz} Tütchen anlegen</button><button id="verwerfen">Verwerfen</button></div>`:'');
+  el.querySelectorAll('.det').forEach(dv=>dv.onclick=e=>{const i=e.target.closest('i');if(!i)return;const b=E.det[+dv.dataset.d].tuetchen[+i.dataset.b];b.aus=!b.aus;ablage()});
+  $('#verwerfen')?.addEventListener('click',()=>{E.det=[];prog('');ablage()});
+  $('#anlegen')?.addEventListener('click',sammelAnlegen);
+}
+async function einzelFertig(){
+  const fotos=E.fotos.slice();if(!fotos.length)return;
+  $('#fertig').disabled=true;
+  try{prog('Fotos werden gespeichert …');const ids=[];for(const f of fotos)ids.push(await hochladen(f.blob));
+    let sku='',serie='';if(E.warenart!=='auto'){serie=E.warenart;sku=await nextNr(serie)}
+    const id=await neuerArtikel({art:'einzel',serie,sku,fotos:ids});E.fotos=[];ablage();
+    prog(`Gespeichert${sku?' als '+sku:''}.${autoText()?' Claude schreibt die Texte.':' Texte entstehen beim Prüfen.'}`);if(autoText())einreihen([id])}
+  catch(e){prog('Fehler beim Speichern: '+(e.message||e.code));$('#fertig')&&($('#fertig').disabled=false)}
+}
+async function sammelAnlegen(){
+  const list=[];for(const d of E.det)for(const b of d.tuetchen||[])if(!b.aus)list.push({d,b});
+  if(!list.length)return;$('#anlegen').disabled=true;
+  try{
+    const skus=await claimET(list.length,E.neueGruppe);const sammelIds=new Map();const neu=[];
+    for(let i=0;i<list.length;i++){const {d,b}=list[i];prog(`Tütchen ${i+1} von ${list.length} wird ausgeschnitten …`);
+      if(!sammelIds.has(d))sammelIds.set(d,await hochladen(d.blob));
+      const fid=await hochladen(await cropSquare(d.canvas,b));
+      neu.push(await neuerArtikel({art:'ET',serie:'ET',sku:skus[i],fotos:[fid],sammelfoto:sammelIds.get(d),hinweis:b.text}))}
+    E.det=[];prog(`${list.length} Artikel angelegt: ${skus[0]} bis ${skus[skus.length-1]}.${autoText()?' Claude schreibt nacheinander die Texte.':''}`);ablage();zeigeET();if(autoText())einreihen(neu)}
+  catch(e){prog('Fehler: '+(e.message||e.code));const b=$('#anlegen');if(b)b.disabled=false}
+}
+
+/* Listen */
+const sortSku=(a,b)=>String(a.sku||'~').localeCompare(String(b.sku||'~'),'de',{numeric:true});
+function karte(a){const st=STATUS[a.status]||[a.status,''];return `<button class="item" data-id="${esc(a.id)}">${a.fotos?.[0]?`<img src="${bildUrl(a.fotos[0])}" alt="" loading="lazy">`:'<span class="ph"></span>'}<span><b>${esc(a.sku||'ohne Nummer')}</b><span class="nm">${esc(a.name||(a.art==='ET'?'Ersatzteil':'Einzelstück'))}</span><small>${a.preis?esc(a.preis)+' €':'kein Preis'}${a.fehler?' · '+esc(a.fehler):''}</small></span><span class="st ${st[1]}">${esc(st[0])}</span></button>`}
+function vMeine(){
+  const l=[...S.art.values()].filter(a=>a.erfasstVon===S.uid).sort((a,b)=>b.erfasstAm-a.erfasstAm);
+  $('#main').innerHTML=`${hinweis(grundHinweis())}<h2 style="font-size:24px;margin:4px 0 12px">Meine Fotos</h2><div class="list">${l.map(karte).join('')||'<p class="prog">Noch nichts erfasst – oder schon exportiert.</p>'}</div>`;
+  $('#main').querySelectorAll('.item').forEach(b=>b.onclick=()=>S.admin?oeffne(b.dataset.id):null);
+}
+function vPruefen(){
+  const all=[...S.art.values()];const f=S.filter;
+  const cnt=k=>all.filter(a=>k==='alle'||a.status===k||(k==='zu prüfen'&&a.status==='fehler')).length;
+  const l=all.filter(a=>f==='alle'||a.status===f||(f==='zu prüfen'&&a.status==='fehler')).sort(sortSku);
+  const warten=all.filter(a=>a.status==='neu').length;
+  $('#main').innerHTML=`${hinweis(grundHinweis())}<div class="chips" id="fil">${['zu prüfen','neu','freigegeben','alle'].map(k=>`<button data-f="${k}" class="${f===k?'on':''}">${k==='neu'?'wartet auf Texte':k} (${cnt(k)})</button>`).join('')}</div>
+  ${f==='neu'&&warten?`<button class="pri" id="alleTexte" style="margin-bottom:12px">Texte für alle ${warten} erstellen</button>`:''}
+  <div class="list">${l.map(karte).join('')||'<p class="prog">Hier ist gerade nichts.</p>'}</div>`;
+  $('#fil').onclick=e=>{const b=e.target.closest('button');if(b){S.filter=b.dataset.f;vPruefen()}};
+  $('#alleTexte')?.addEventListener('click',()=>einreihen(all.filter(a=>a.status==='neu').map(a=>a.id)));
+  $('#main').querySelectorAll('.item').forEach(b=>b.onclick=()=>oeffne(b.dataset.id));
+}
+
+/* Prüfblatt */
+const FELDER=[['name','Name'],['name_en','Name (Englisch)'],['preis','Preis in €'],['marke','Marke'],['kaliber','Kaliber'],['gewicht','Gewicht in kg'],['kategorie1','Kategorie'],['kategorie2','2. Kategorie (optional)'],['beschreibung','Beschreibung','t'],['beschreibung_en','Beschreibung (Englisch)','t'],['seo_title','SEO-Titel'],['seo_title_en','SEO-Titel (Englisch)'],['seo_desc','SEO-Beschreibung','t'],['seo_desc_en','SEO-Beschreibung (Englisch)','t'],['alt','Bild-Alttext'],['alt_en','Bild-Alttext (Englisch)']];
+let offen=null;
+function oeffne(id){
+  const a=S.art.get(id);if(!a)return;offen=id;const sh=$('#sheet');
+  const q=encodeURIComponent([a.marke,a.kaliber,a.name].filter(Boolean).join(' ').slice(0,120));
+  const sim=aehnliche(a);
+  sh.innerHTML=`<div class="sh"><div class="shtop"><button id="zu" aria-label="Schließen">← Zurück</button><h2>${esc(a.sku||'ohne Nummer')}</h2><span class="st ${(STATUS[a.status]||['',''])[1]}">${esc((STATUS[a.status]||[a.status])[0])}</span></div>
+  ${a.fehler?`<p class="note">${esc(a.fehler)}</p>`:''}
+  ${a.alteNr?`<p class="note">Umgebucht: war ${esc(a.alteNr)}, ist jetzt ein Einzelstück.</p>`:''}
+  <div class="big"><img id="gross" src="${a.fotos?.[0]?bildUrl(a.fotos[0]):''}" alt="Artikelfoto"></div>
+  <div class="strip">${(a.fotos||[]).map((f,i)=>`<img src="${bildUrl(f)}" data-i="${i}" class="${i?'':'on'}" alt="Foto ${i+1}">`).join('')}${a.sammelfoto?`<img src="${bildUrl(a.sammelfoto)}" data-s="1" alt="Sammelfoto">`:''}</div>
+  ${a.unsicher?`<div class="unsicher"><b>Unsicher:</b> ${esc(a.unsicher)}</div>`:''}
+  ${(a.rueckfragen||[]).length?`<h3 style="margin-top:16px">Rückfragen von Claude</h3>${a.rueckfragen.map((r,i)=>`<div class="frage">${esc(r.frage)}<input data-fr="${i}" value="${esc(r.antwort||'')}" placeholder="Antwort (optional)"></div>`).join('')}`:''}
+  <label for="wsel">Warenart</label><select id="wsel"><option value="">${a.art==='ET'?'ET · Ersatzteil':'– bitte wählen –'}</option>${Object.entries(SERIEN).map(([k,v])=>`<option value="${k}" ${a.art!=='ET'&&a.serie===k?'selected':''}>${k} · ${esc(v)}</option>`).join('')}</select>
+  <div class="grid2">${FELDER.map(([k,l,t])=>`<div style="${t?'grid-column:1/-1':''}"><label for="f_${k}">${l}${k==='preis'&&a.preisQuelle?' · '+esc(a.preisQuelle):''}</label>${t?`<textarea id="f_${k}" data-k="${k}">${esc(a[k]||'')}</textarea>`:`<input id="f_${k}" data-k="${k}" value="${esc(a[k]||'')}" ${k.startsWith('kategorie')?'list="katlist"':''} ${k==='preis'?'inputmode="decimal" placeholder="z. B. 249,00"':''}>`}</div>`).join('')}</div>
+  <datalist id="katlist">${KATS.map(k=>`<option value="${esc(k)}">`).join('')}</datalist>
+  <label>Vorschau Beschreibung</label><div class="vorschau" id="vorschau"></div>
+  ${sim.length?`<h3 style="margin-top:16px">Ähnliche Artikel</h3><div class="sim">${sim.map(s=>`<div><span>${esc(s.sku)} · ${esc(s.name)} · <b>${esc(s.preis)} €</b></span><button data-p="${esc(s.preis)}">Preis übernehmen</button></div>`).join('')}</div>`:''}
+  <h3 style="margin-top:16px">Nachsehen</h3><div class="links">
+   <a href="https://www.google.com/search?q=${q}" target="_blank" rel="noopener">Google</a>
+   <a href="https://www.google.com/search?tbm=isch&q=${q}" target="_blank" rel="noopener">Bilder</a>
+   <a href="https://www.ebay.de/sch/i.html?_nkw=${q}&LH_Sold=1&LH_Complete=1" target="_blank" rel="noopener">eBay verkauft</a>
+   <a href="https://www.google.com/search?q=site%3Aranfft.de+${q}" target="_blank" rel="noopener">Ranfft</a></div>
+  <label class="chk"><input type="checkbox" id="netz" ${a.netzrecherche?'checked':''}> Für Netzrecherche mit Claude vormerken</label>
+  <div class="row" style="margin-top:20px"><button class="warn" id="loesch">Artikel löschen</button></div>
+  </div>
+  <div class="bar"><div>
+   <button id="speich">Speichern</button>
+   <button id="ana">${a.status==='neu'?'Texte erstellen':a.status==='fehler'?'Nochmal versuchen':'Neu analysieren'}</button>
+   ${a.status==='freigegeben'?'<button id="zurueck">Zurück auf „zu prüfen“</button>':'<button class="pri" id="frei">Freigeben</button>'}
+  </div></div>`;
+  sh.classList.add('open');sh.scrollTop=0;document.body.style.overflow='hidden';
+  const vor=()=>{const v=$('#vorschau');if(!v)return;const d=new DOMParser().parseFromString($('#f_beschreibung').value,'text/html');v.replaceChildren();for(const p of d.body.querySelectorAll('p')){const e=document.createElement('p');e.textContent=p.textContent;v.append(e)}if(!v.childNodes.length)v.textContent=d.body.textContent};
+  vor();$('#f_beschreibung').addEventListener('input',vor);
+  $('#zu').onclick=schliesse;
+  sh.querySelectorAll('.strip img').forEach(im=>im.onclick=()=>{$('#gross').src=im.src;sh.querySelectorAll('.strip img').forEach(x=>x.classList.toggle('on',x===im))});
+  sh.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{$('#f_preis').value=b.dataset.p});
+  const sammle=()=>{const d={korrigiert:{...(a.korrigiert||{})}};for(const [k] of FELDER){const v=$('#f_'+k).value.trim();if(v!==(a[k]||'')){d[k]=v;if(['name','marke','kaliber'].includes(k))d.korrigiert[k]=true;if(k==='preis')d.preisQuelle=''}}
+    d.preis=(d.preis??a.preis??'').replace('.',',');
+    const fr=(a.rueckfragen||[]).map((r,i)=>({frage:r.frage,antwort:($(`[data-fr="${i}"]`)?.value||'').trim()}));if(fr.length)d.rueckfragen=fr;
+    d.netzrecherche=$('#netz').checked;return d};
+  const meld=t=>{let n=sh.querySelector('.shmeld');if(!n){n=document.createElement('p');n.className='note shmeld';sh.querySelector('.shtop').after(n)}n.textContent=t;sh.scrollTop=0};
+  $('#speich').onclick=async()=>{try{await upd(id,sammle());meld('Gespeichert.')}catch(e){meld('Speichern fehlgeschlagen: '+(e.message||e.code))}};
+  $('#ana').onclick=async()=>{await upd(id,sammle());schliesse();einreihen([id])};
+  $('#frei')?.addEventListener('click',async()=>{const d=sammle();if(!d.preis){meld('Bitte erst einen Preis eintragen – Preise setzt du selbst.');$('#f_preis').focus();return}if(!a.sku){meld('Bitte erst eine Warenart wählen, damit der Artikel eine Nummer bekommt.');return}d.status='freigegeben';d.preisQuelle='';await upd(id,d);naechster(id)});
+  $('#zurueck')?.addEventListener('click',async()=>{await upd(id,{status:'zu prüfen'});schliesse()});
+  $('#wsel').onchange=async e=>{const s=e.target.value;if(!s)return;if(!confirmBox(`Neue Nummer ${s}… vergeben?${a.sku?' Die alte Nummer '+a.sku+' wird frei.':''}`,async()=>{const neu=await nextNr(s);if(a.art==='ET')await freigebenET(a.sku);await upd(id,{...sammle(),art:'einzel',serie:s,sku:neu,alteNr:a.sku||''});oeffne(id)},()=>{e.target.value=a.art!=='ET'?a.serie||'':''}))return};
+  $('#loesch').onclick=()=>confirmBox(`${a.sku||'Diesen Artikel'} wirklich löschen? Das lässt sich nicht rückgängig machen.`,async()=>{await S.db.doc('artikel/'+id).delete();if(a.art==='ET')await freigebenET(a.sku);schliesse()});
+}
+function confirmBox(text,ja,nein){
+  const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px';
+  d.innerHTML=`<div class="box" style="max-width:420px;width:100%"><p style="margin-top:0"></p><div class="row"><button class="pri">Ja</button><button>Abbrechen</button></div></div>`;
+  d.querySelector('p').textContent=text;document.body.append(d);
+  const [b1,b2]=d.querySelectorAll('button');b1.focus();
+  b1.onclick=async()=>{b1.disabled=true;try{await ja()}finally{d.remove()}};b2.onclick=()=>{d.remove();nein&&nein()};return true}
+function schliesse(){offen=null;$('#sheet').classList.remove('open');$('#sheet').innerHTML='';document.body.style.overflow='';route()}
+function naechster(id){const l=[...S.art.values()].filter(a=>a.status==='zu prüfen'&&a.id!==id).sort(sortSku);if(l.length)oeffne(l[0].id);else schliesse()}
+function aehnliche(a){
+  const tok=s=>String(s||'').toLowerCase().split(/[^a-z0-9äöüß]+/).filter(w=>w.length>2);
+  const mine=new Set([...tok(a.marke),...tok(a.kaliber),...tok(a.name)]);
+  return [...S.art.values(),...S.exp].filter(b=>b.id!==a.id&&b.preis&&b.kategorie1&&b.kategorie1===a.kategorie1).map(b=>({b,s:[...tok(b.marke),...tok(b.kaliber),...tok(b.name)].filter(w=>mine.has(w)).length+(b.marke&&b.marke===a.marke?2:0)})).filter(x=>x.s>0).sort((x,y)=>y.s-x.s).slice(0,5).map(x=>x.b)}
+
+/* Export */
+const SPALTEN=['type','product_sku','product_name','product_name_en','product_price','product_is_inventory_tracked','product_quantity','product_is_available','product_media_main_image_url','product_media_main_image_alt','product_media_main_image_alt_en','product_description','product_description_en','product_category_1','product_category_2','product_is_featured','product_brand','product_weight','product_is_shipping_required','product_seo_title','product_seo_title_en','product_seo_description','product_seo_description_en','product_media_gallery_image_url_1','product_media_gallery_image_alt_1','product_media_gallery_translated_image_alt_1_en','product_media_gallery_image_url_2','product_media_gallery_image_alt_2','product_media_gallery_translated_image_alt_2_en','product_media_gallery_image_url_3','product_media_gallery_image_alt_3','product_media_gallery_translated_image_alt_3_en'];
+const slugify=s=>String(s||'artikel').toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,70).replace(/-+$/,'')||'artikel';
+const ordner=a=>a.art==='ET'?(a.sku||'').split('.')[0]:(a.serie||'X');
+function bildPfade(a,liste){const base=slugify(a.slug||a.name);let s=base,n=2;const key=()=>ordner(a)+'/'+s;while(liste.has(key()))s=base+'-'+n++;liste.add(key());return (a.fotos||[]).slice(0,4).map((f,i)=>({id:f,pfad:ordner(a)+'/'+s+(i?'-bild'+(i+1):'')+'.jpg'}))}
+const zelle=v=>{v=String(v??'');return /[;"\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+function csvBauen(liste,basis){
+  const belegt=new Set();const rows=[SPALTEN.join(';')];
+  for(const a of liste){const bp=bildPfade(a,belegt);const url=p=>p?basis+p.pfad:'';
+    let desc=a.beschreibung||'';if(a.art==='ET'&&!/Lagernummer/.test(desc))desc+=`<p>Lagernummer: ${ordner(a)}</p>`;
+    const preis=String(a.preis||'').replace('.',',');const pr=/,/.test(preis)?preis:preis+',00';
+    const r={type:'product',product_sku:a.sku,product_name:a.name,product_name_en:a.name_en,product_price:pr,product_is_inventory_tracked:'true',product_quantity:'1',product_is_available:'true',product_media_main_image_url:url(bp[0]),product_media_main_image_alt:a.alt,product_media_main_image_alt_en:a.alt_en,product_description:desc,product_description_en:a.beschreibung_en,product_category_1:a.kategorie1,product_category_2:a.kategorie2,product_is_featured:'false',product_brand:a.marke,product_weight:String(a.gewicht||'').replace('.',','),product_is_shipping_required:'true',product_seo_title:a.seo_title,product_seo_title_en:a.seo_title_en,product_seo_description:a.seo_desc,product_seo_description_en:a.seo_desc_en};
+    for(let i=1;i<=3;i++){r['product_media_gallery_image_url_'+i]=url(bp[i]);r['product_media_gallery_image_alt_'+i]=bp[i]?a.alt:'';r[`product_media_gallery_translated_image_alt_${i}_en`]=bp[i]?a.alt_en:''}
+    rows.push(SPALTEN.map(k=>zelle(r[k])).join(';'))}
+  return '﻿'+rows.join('\r\n')+'\r\n'}
+const heute=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1,2)+'-'+pad(d.getDate(),2)};
+let zipLib=null;function ladeZip(){return zipLib||(zipLib=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';s.onload=()=>ok(window.JSZip);s.onerror=()=>{zipLib=null;no(new Error('ZIP-Werkzeug nicht ladbar'))};document.head.append(s)}))}
+let auswahl=null;
+function vExport(){
+  const l=[...S.art.values()].filter(a=>a.status==='freigegeben').sort(sortSku);
+  if(!auswahl)auswahl=new Set(l.map(a=>a.id));for(const a of l)if(!auswahl.has(a.id)&&!auswahl.gesehen?.has(a.id))auswahl.add(a.id);auswahl.gesehen=new Set(l.map(a=>a.id));
+  const n=l.filter(a=>auswahl.has(a.id)).length;
+  $('#main').innerHTML=`${hinweis(grundHinweis())}
+  <section class="box"><h2>Export für den Shop</h2>
+  <p style="margin:6px 0 0">Am einfachsten sagst du Claude im Chat: <b>„Export machen“</b>. Claude lädt die Bilder auf GitHub hoch, baut die Importdatei mit den richtigen Bildadressen und setzt die Artikel auf „exportiert“.</p>
+  <p class="prog">Oder selbst: Bilder-ZIP und Importdatei hier herunterladen. Die Bilder müssen dann unter derselben Ordnerstruktur auf GitHub liegen.</p>
+  <label for="basis">Bildadresse (mit Commit-Kennung)</label><input id="basis" value="${esc(S.basis||'https://cdn.jsdelivr.net/gh/ClockArtGalleryUG/shop-bilder@COMMIT/')}">
+  <div class="row" style="margin-top:12px"><button class="pri" id="csv" ${n?'':'disabled'}>Importdatei (${n})</button><button id="zip" ${n?'':'disabled'}>Bilder-ZIP</button><button id="markier" ${n?'':'disabled'}>Als exportiert markieren</button></div>
+  <p class="prog" id="exprog"></p></section>
+  <div class="list" id="exl">${l.map(a=>`<label class="chk" style="background:var(--card);border-radius:10px;padding:8px 12px;margin:0"><input type="checkbox" data-id="${esc(a.id)}" ${auswahl.has(a.id)?'checked':''}><span><b>${esc(a.sku)}</b> · ${esc(a.name)} · ${esc(a.preis)} €</span></label>`).join('')||'<p class="prog">Keine freigegebenen Artikel.</p>'}</div>`;
+  $('#exl').onchange=e=>{const c=e.target.closest('input');if(!c)return;c.checked?auswahl.add(c.dataset.id):auswahl.delete(c.dataset.id);vExport()};
+  $('#basis').onchange=e=>{S.basis=e.target.value.trim();if(S.basis&&!S.basis.endsWith('/'))S.basis+='/'};
+  const gew=()=>l.filter(a=>auswahl.has(a.id));const ep=t=>$('#exprog').textContent=t;
+  $('#csv').onclick=async()=>{if(!S.dl){ep('Herunterladen ist in dieser Ansicht nicht möglich.');return}try{await S.dl.save({filename:`IONOS_Import_Erfassung_${heute()}.csv`,data:csvBauen(gew(),S.basis||$('#basis').value)});ep('Importdatei gespeichert.')}catch(e){ep(e.code==='declined'?'Abgebrochen.':'Speichern nicht möglich: '+e.code)}};
+  $('#zip').onclick=async()=>{if(!S.dl){ep('Herunterladen ist in dieser Ansicht nicht möglich.');return}try{ep('ZIP wird gebaut …');const Z=await ladeZip();const z=new Z();const bel=new Set();for(const a of gew())for(const p of bildPfade(a,bel))z.file(p.pfad,await holBlob(p.id));const blob=await z.generateAsync({type:'blob'});await S.dl.save({filename:`Bilder_Erfassung_${heute()}.zip`,data:blob});ep('Bilder-ZIP gespeichert.')}catch(e){ep(e.code==='declined'?'Abgebrochen.':'Fehler: '+(e.message||e.code))}};
+  $('#markier').onclick=()=>confirmBox(`${gew().length} Artikel als exportiert markieren? Sie verschwinden dann aus den Listen.`,async()=>{for(const a of gew())await upd(a.id,{status:'exportiert',exportiertAm:Date.now()});auswahl=null;ep('Erledigt.')});
+}
+
+/* Regeln */
+async function vRegeln(){
+  const s=S.set;
+  $('#main').innerHTML=`${hinweis(grundHinweis())}
+  <section class="box"><h2>Texte</h2>
+  <label class="chk"><input type="checkbox" id="sofort" ${s.textSofort?'checked':''}> Texte auch bei Mitarbeitern sofort erstellen (sonst erst, wenn ein Admin unter „Prüfen“ tippt)</label>
+  <label for="pl">Preisliste Ersatzteile</label><textarea id="pl" style="min-height:220px">${esc(s.preisliste||PREISLISTE_STD)}</textarea>
+  <label for="zr">Zusätzliche Regeln für Claude</label><textarea id="zr" placeholder="z. B. Bei Kienzle immer die Firmengeschichte ab 1883 erwähnen.">${esc(s.zusatz||'')}</textarea>
+  <div class="row" style="margin-top:12px"><button class="pri" id="rsp">Regeln speichern</button><span class="prog" id="rmeld"></span></div></section>
+  <section class="box"><h2>Zählerstände</h2><p class="prog">Letzte vergebene Nummer je Warenart. Nur ändern, wenn etwas schiefgelaufen ist.</p><div id="zl">wird geladen …</div></section>
+  <section class="box"><h2>Personen und Rechte</h2><p>Admins sind alle, die du beim Teilen als <b>Bearbeiter/in</b> einträgst (z. B. Nicole): Sie prüfen, exportieren und ändern Regeln. Wer als <b>Mitwirkende/r</b> eingetragen ist, sieht nur „Erfassen“ und „Meine Fotos“.</p></section>`;
+  $('#rsp').onclick=async()=>{try{const d={textSofort:$('#sofort').checked,preisliste:$('#pl').value,zusatz:$('#zr').value};const ref=S.db.doc('einstellungen/haupt');const ex=(await ref.get()).exists;await (ex?ref.update(d):ref.set(d));$('#rmeld').textContent='Gespeichert.'}catch(e){$('#rmeld').textContent='Nicht gespeichert: '+(e.message||e.code)}};
+  try{const q=await S.db.collection('zaehler').get();const rows=q.docs.map(d=>{const v=d.data();return d.id==='ET'?`<tr><td>ET</td><td>${esc(fmtET(Number(v.gruppe)||0,Number(v.unter)||0))}</td><td><input data-z="ET" value="${esc(v.gruppe)}.${esc(v.unter)}" aria-label="ET-Zähler"></td></tr>`:`<tr><td>${esc(d.id)}</td><td>${esc(d.id+pad(Number(v.letzte)||0,3))}</td><td><input data-z="${esc(d.id)}" value="${esc(v.letzte)}" inputmode="numeric" aria-label="Zähler ${esc(d.id)}"></td></tr>`});
+    $('#zl').innerHTML=`<table><thead><tr><th>Art</th><th>Zuletzt</th><th>Ändern</th></tr></thead><tbody>${rows.join('')}</tbody></table><button id="zsp" style="margin-top:10px">Zähler speichern</button>`;
+    $('#zsp').onclick=()=>confirmBox('Zählerstände wirklich ändern?',async()=>{for(const i of document.querySelectorAll('[data-z]')){const k=i.dataset.z;if(k==='ET'){const [g,u]=i.value.split('.').map(Number);if(g>=0&&u>=0)await S.db.doc('zaehler/ET').update({gruppe:g,unter:u})}else{const n=Number(i.value);if(n>=0)await S.db.doc('zaehler/'+k).update({letzte:n})}}vRegeln()})}
+  catch(e){$('#zl').textContent='Zähler nicht lesbar.'}
+}
+
+/* ---------- Start ---------- */
+const neuZeichnen=()=>{if(offen){const a=S.art.get(offen);const st=$('#sheet .st');if(a&&st)st.textContent=(STATUS[a.status]||[a.status])[0];return}if(S.view==='erfassen'){const h=$('#hinweis');if(h){h.textContent=grundHinweis()}return}if(S.view!=='regeln')route()};
+(async()=>{
+  route();
+  const [db,smp,ast,dl,usr]=await Promise.all(['db','sample','assets','downloads','user'].map(n=>claude.use(n).catch(()=>null)));
+  Object.assign(S,{db,smp,ast,dl,usr});
+  try{S.uid=usr?await usr.id():null}catch(e){}
+  try{S.admin=!!(usr&&((await usr.canEdit())||(await usr.isOwner())))}catch(e){}
+  try{const l=smp&&await smp.limits();S.imgMax=l?.images?.maxCount||5;if(smp&&!l?.images)S.smp=null}catch(e){}
+  for(const a of document.querySelectorAll('nav a[hidden]'))a.hidden=!S.admin;
+  if(!db){route();return}
+  db.doc('einstellungen/haupt').onSnapshot(s=>{S.set=s.exists?{...s.data()}:{}},()=>{});
+  const t=setTimeout(()=>{const h=$('#hinweis');if(h&&!S.geladen)h.textContent='Die Daten sind noch nicht erreichbar – Verbindung prüfen.'},10000);
+  db.collection('artikel').where('status','!=','exportiert').onSnapshot(q=>{
+    S.art=new Map(q.docs.map(d=>[d.id,{id:d.id,...d.data()}]));
+    if(!q.metadata.fromCache){S.geladen=true;clearTimeout(t)}
+    neuZeichnen();
+  },e=>{clearTimeout(t);const h=$('#hinweis');if(h)h.textContent='Datenbank-Fehler: '+e.code});
+  if(S.admin)db.collection('artikel').where('status','==','exportiert').limit(500).get().then(q=>{S.exp=q.docs.map(d=>({id:d.id,...d.data()}))}).catch(()=>{});
+  route();
+})();
+}
+</script>
+</body>
+</html>
